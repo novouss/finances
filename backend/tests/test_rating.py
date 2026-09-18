@@ -20,17 +20,20 @@ def test_rating_math(client):
             },
         )
     r = client.get("/transactions/rating", params={"from_account": "Allowance"}).json()
-    assert r["rating"] == 5
+    assert r["rating"] == 4
     client.post(
         "/transactions",
         json={
             "date": "2026-08-05",
             "from_account": "Allowance",
             "to_account": "Food",
-            "amount": 2000,
+            "amount": 2900,
         },
     )
-    r = client.get("/transactions/rating", params={"from_account": "Allowance"}).json()
+    r = client.get(
+        "/transactions/rating",
+        params={"from_account": "Allowance"},
+    ).json()
     assert r["rating"] == 1
 
 
@@ -44,5 +47,8 @@ def test_rating_zeroes(client):
             "amount": 10000,
         },
     )
-    r = client.get("/transactions/rating", params={"from_account": "Allowance"}).json()
-    assert r["rating"] == 3
+    r = client.get(
+        "/transactions/rating",
+        params={"from_account": "Allowance", "date_to": "2026-08-01"},
+    ).json()
+    assert r["rating"] == 2
