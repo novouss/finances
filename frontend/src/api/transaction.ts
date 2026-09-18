@@ -1,18 +1,32 @@
 import { apiGet } from './client';
 
 export const getHealth = () => apiGet('/health');
-export const getAccountSummary = ({
+export const getAccountRating = ({
     account,
-    from_date,
-    to_date,
+    date_from,
+    date_to,
 }: {
     account: string;
-    from_date?: string;
-    to_date?: string;
+    date_from?: string;
+    date_to?: string;
+}) =>
+    apiGet('/transactions/rating', {
+        from_account: account,
+        date_from: date_from,
+        date_to: date_to,
+    });
+export const getAccountSummary = ({
+    account,
+    date_from,
+    date_to,
+}: {
+    account: string;
+    date_from?: string;
+    date_to?: string;
 }) =>
     apiGet('/transactions/summary', {
         from_account: account,
-        date_from: from_date,
-        date_to: to_date,
+        date_from: date_from,
+        date_to: date_to,
     });
 export const getTransactions = (id: number) => apiGet(`/transactions/id/${id}`);
