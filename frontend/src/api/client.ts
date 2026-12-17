@@ -8,7 +8,6 @@ async function request<T>(path: string, options = {}): Promise<T> {
         ...options,
     });
     if (!res.ok) {
-        const body = await res.text().catch(() => '');
         throw new Error(`HTTP error! status: ${res.status}`);
     }
     const data = await res.json();
@@ -20,7 +19,9 @@ export const apiGet = <T>(
     params: Record<string, unknown> = {},
 ): Promise<T> => {
     const query = new URLSearchParams(
-        Object.entries(params).filter(([, v]) => v != null),
+        Object.entries(params)
+            .filter(([, value]) => value != null)
+            .map(([key, value]) => [key, String(value)]),
     ).toString();
     return request(query ? `${path}?${query}` : path);
 };

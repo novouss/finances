@@ -1,6 +1,47 @@
 import { apiGet } from './client';
 
-export const getHealth = () => apiGet('/health');
+export interface Transaction {
+    id: number;
+    date: string;
+    created_at: string;
+    modified_at: string;
+    from_account: string | null;
+    to_account: string | null;
+    amount: number;
+    description: string | null;
+}
+
+export interface TransactionFilters {
+    from_account?: string;
+    to_account?: string;
+    date_from?: string;
+    date_to?: string;
+    sort_by?: 'date' | 'created_at' | 'modified_at';
+    sort_order?: 'ASC' | 'DESC';
+    offset?: number;
+    limit?: number;
+}
+
+export interface AccountSummary {
+    balance: number;
+    sum_income: number;
+    avg_income: number;
+    min_income: number;
+    max_income: number;
+    sum_expense: number;
+    avg_expense: number;
+    min_expense: number;
+    max_expense: number;
+    date_from: string;
+    date_to: string;
+}
+
+export interface AccountRating {
+    rating: number;
+}
+
+export const getHealth = () => apiGet<{ status: string }>('/health');
+
 export const getAccountRating = ({
     account,
     date_from,
@@ -10,11 +51,12 @@ export const getAccountRating = ({
     date_from?: string;
     date_to?: string;
 }) =>
-    apiGet('/transactions/rating', {
+    apiGet<AccountRating>('/transactions/rating', {
         from_account: account,
-        date_from: date_from,
-        date_to: date_to,
+        date_from,
+        date_to,
     });
+
 export const getAccountSummary = ({
     account,
     date_from,
@@ -24,9 +66,23 @@ export const getAccountSummary = ({
     date_from?: string;
     date_to?: string;
 }) =>
-    apiGet('/transactions/summary', {
+    apiGet<AccountSummary>('/transactions/summary', {
         from_account: account,
-        date_from: date_from,
-        date_to: date_to,
+        date_from,
+        date_to,
     });
-export const getTransactions = (id: number) => apiGet(`/transactions/id/${id}`);
+
+export const listTransactions = (filters: TransactionFilters = {}) =>
+    apiGet<Transaction[]>('/transactions', {
+        from_account: filters.from_account,
+        to_account: filters.to_account,
+        date_from: filters.date_from,
+        date_to: filters.date_to,
+        sort_by: filters.sort_by,
+        sort_order: filters.sort_order,
+        offset: filters.offset,
+        limit: filters.limit,
+    });
+
+export const getTransaction = (id: number) =>
+    apiGet<Transaction>(`/transactions/id/${id}`);

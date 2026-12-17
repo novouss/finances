@@ -1,0 +1,122 @@
+import { useMemo } from 'react';
+import type { Transaction } from '../api/transaction';
+import { computeBalances } from '../lib/analytics';
+import { TRACKED_ACCOUNTS } from '../lib/accounts';
+import { formatCurrency } from '../lib/format';
+import { Icon } from './Icon';
+
+interface BalanceCardProps {
+    transactions: Transaction[];
+    isLoading: boolean;
+}
+
+export function BalanceCard({ transactions, isLoading }: BalanceCardProps) {
+    const { balances, total } = useMemo(
+        () => computeBalances(transactions),
+        [transactions],
+    );
+
+    if (isLoading) {
+        return (
+            <section
+                className="balance-card"
+                aria-busy="true"
+                aria-label="Loading balance"
+            >
+                <div
+                    className="skeleton skeleton--dark"
+                    style={{ width: 96, height: 12 }}
+                />
+                <div
+                    className="skeleton skeleton--dark"
+                    style={{
+                        width: 230,
+                        maxWidth: '78%',
+                        height: 48,
+                        marginTop: 14,
+                        borderRadius: 12,
+                    }}
+                />
+                <div
+                    className="skeleton skeleton--dark"
+                    style={{ width: 130, height: 10, marginTop: 12 }}
+                />
+                <div className="balance-card__rows">
+                    {TRACKED_ACCOUNTS.map((account) => (
+                        <div className="account-row" key={account.key}>
+                            <span
+                                className="skeleton skeleton--dark"
+                                style={{
+                                    width: 34,
+                                    height: 34,
+                                    borderRadius: 10,
+                                }}
+                            />
+                            <div className="account-row__meta">
+                                <div
+                                    className="skeleton skeleton--dark"
+                                    style={{ width: '55%', height: 10 }}
+                                />
+                                <div
+                                    className="skeleton skeleton--dark"
+                                    style={{
+                                        width: '35%',
+                                        height: 8,
+                                        marginTop: 7,
+                                    }}
+                                />
+                            </div>
+                            <div
+                                className="skeleton skeleton--dark"
+                                style={{ width: 76, height: 12 }}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </section>
+        );
+    }
+
+    return (
+        <section className="balance-card" aria-label="Total balance">
+            <div className="balance-card__eyebrow">
+                <span className="balance-card__dot" />
+                Total balance
+            </div>
+            <div className="balance-card__total">{formatCurrency(total)}</div>
+            <div className="balance-card__sub">
+                Across {TRACKED_ACCOUNTS.length} accounts
+            </div>
+            <div className="balance-card__rows">
+                {TRACKED_ACCOUNTS.map((account) => {
+                    const value = balances[account.key];
+                    let shareLabel = 'No balance';
+                    if (value < 0) {
+                        shareLabel = 'Overspent';
+                    } else if (total > 0 && value > 0) {
+                        shareLabel = `${Math.round((value / total) * 100)}% of total`;
+                    }
+
+                    return (
+                        <div className="account-row" key={account.key}>
+                            <span className="account-row__icon">
+                                <Icon name={account.icon} size={18} />
+                            </span>
+                            <div className="account-row__meta">
+                                <div className="account-row__label">
+                                    {account.label}
+                                </div>
+                                <div className="account-row__share">
+                                    {shareLabel}
+                                </div>
+                            </div>
+                            <div className="account-row__amount">
+                                {formatCurrency(value)}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
