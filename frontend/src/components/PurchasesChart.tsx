@@ -194,7 +194,6 @@ export function PurchasesChart({
             : null;
     const activePoint =
         activeIndex !== null ? (series.points[activeIndex] ?? null) : null;
-    const lastCoordinate = geometry.coordinates.at(-1);
     const activeXPercent = activeCoordinate
         ? (activeCoordinate.x / VIEW_WIDTH) * 100
         : 0;
@@ -329,18 +328,6 @@ export function PurchasesChart({
                                 />
                             ) : null}
                         </svg>
-
-                        {!isEmpty &&
-                        lastCoordinate &&
-                        activeCoordinate === null ? (
-                            <span
-                                className="chart__dot chart__dot--last"
-                                style={{
-                                    left: `${(lastCoordinate.x / VIEW_WIDTH) * 100}%`,
-                                    top: `${(lastCoordinate.y / VIEW_HEIGHT) * 100}%`,
-                                }}
-                            />
-                        ) : null}
 
                         {activeCoordinate ? (
                             <>

@@ -1,4 +1,4 @@
-import { apiGet } from './client';
+import { apiGet, apiPost } from './client';
 
 export interface Transaction {
     id: number;
@@ -9,6 +9,14 @@ export interface Transaction {
     to_account: string | null;
     amount: number;
     description: string | null;
+}
+
+export interface TransactionCreate {
+    date: string;
+    from_account: string | null;
+    to_account: string | null;
+    amount: number;
+    description?: string | null;
 }
 
 export interface TransactionFilters {
@@ -67,3 +75,12 @@ export const listTransactions = (filters: TransactionFilters = {}) =>
 
 export const getTransaction = (id: number) =>
     apiGet<Transaction>(`/transactions/id/${id}`);
+
+export const createTransaction = (data: TransactionCreate) =>
+    apiPost<Transaction>('/transactions', {
+        date: data.date,
+        from_account: data.from_account,
+        to_account: data.to_account,
+        amount: data.amount,
+        description: data.description ?? null,
+    });

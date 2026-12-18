@@ -8,4 +8,9 @@ export type IconName =
     | 'inbox'
     | 'alert'
     | 'refresh'
-    | 'trend';
+    | 'trend'
+    | 'plus'
+    | 'arrowLeft'
+    | 'check'
+    | 'close'
+    | 'calendar';

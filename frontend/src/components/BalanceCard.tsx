@@ -8,9 +8,14 @@ import { Icon } from './Icon';
 interface BalanceCardProps {
     transactions: Transaction[];
     isLoading: boolean;
+    onAdd: () => void;
 }
 
-export function BalanceCard({ transactions, isLoading }: BalanceCardProps) {
+export function BalanceCard({
+    transactions,
+    isLoading,
+    onAdd,
+}: BalanceCardProps) {
     const { balances, total } = useMemo(
         () => computeBalances(transactions),
         [transactions],
@@ -79,10 +84,7 @@ export function BalanceCard({ transactions, isLoading }: BalanceCardProps) {
 
     return (
         <section className="balance-card" aria-label="Total balance">
-            <div className="balance-card__eyebrow">
-                <span className="balance-card__dot" />
-                Total balance
-            </div>
+            <div className="balance-card__eyebrow">Total balance</div>
             <div className="balance-card__total">{formatCurrency(total)}</div>
             <div className="balance-card__sub">
                 Across {TRACKED_ACCOUNTS.length} accounts
@@ -117,6 +119,14 @@ export function BalanceCard({ transactions, isLoading }: BalanceCardProps) {
                     );
                 })}
             </div>
+            <button
+                className="balance-card__cta"
+                type="button"
+                onClick={onAdd}
+            >
+                <Icon name="plus" size={18} />
+                Add transaction
+            </button>
         </section>
     );
 }

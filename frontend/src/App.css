@@ -38,18 +38,6 @@
     letter-spacing: -0.035em;
 }
 
-.avatar {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--forest);
-    color: var(--lime);
-    font-size: 0.8125rem;
-    font-weight: 700;
-}
-
 .page {
     flex: 1;
     width: 100%;
@@ -123,14 +111,6 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-}
-
-.balance-card__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--lime);
-    box-shadow: 0 0 0 4px rgba(159, 232, 112, 0.12);
 }
 
 .balance-card__total {
@@ -211,6 +191,41 @@
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.balance-card__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 18px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--lime);
+    color: var(--forest);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.55);
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.balance-card__cta:hover {
+    background: #b3ef8a;
+}
+
+.balance-card__cta:active {
+    transform: translateY(1px);
+}
+
+.balance-card__cta:focus-visible {
+    outline-color: #ffffff;
+    outline-offset: 3px;
 }
 
 .chart-card {
@@ -377,13 +392,6 @@
     box-shadow: 0 2px 6px rgba(22, 51, 0, 0.25);
     transform: translate(-50%, -50%);
     pointer-events: none;
-}
-
-.chart__dot--last {
-    width: 9px;
-    height: 9px;
-    border-color: var(--forest);
-    background: var(--lime);
 }
 
 .chart__tooltip {
@@ -750,6 +758,317 @@
     transform: translateY(1px);
 }
 
+.button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid rgba(22, 51, 0, 0.12);
+    border-radius: 16px;
+    background: var(--lime-soft);
+    color: var(--forest);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.notice__icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--forest);
+    color: var(--lime);
+}
+
+.notice__text {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.notice__close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--forest);
+    transition: background-color 160ms ease;
+}
+
+.notice__close:hover {
+    background: rgba(22, 51, 0, 0.08);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    margin: -6px 0 8px -8px;
+    padding: 8px 12px 8px 8px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--forest);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 160ms ease;
+}
+
+.back-link:hover {
+    background: rgba(22, 51, 0, 0.06);
+}
+
+.back-link svg {
+    transition: transform 160ms ease;
+}
+
+.back-link:hover svg {
+    transform: translateX(-2px);
+}
+
+.add-heading {
+    margin-bottom: 18px;
+}
+
+.transfer-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+}
+
+.field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-top: 8px;
+}
+
+.field__control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface-soft);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.field:focus-within .field__control {
+    border-color: rgba(22, 51, 0, 0.45);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px rgba(22, 51, 0, 0.08);
+}
+
+.field--error .field__control {
+    border-color: rgba(180, 35, 24, 0.55);
+    background: #fffafa;
+}
+
+.field--error:focus-within .field__control {
+    border-color: var(--negative);
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+}
+
+.field__input {
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.field__input:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.field__input--with-icon {
+    padding-right: 46px;
+}
+
+.field__input--date {
+    padding-right: 46px;
+    font-weight: 600;
+}
+
+.field__input--date::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+.field__input--amount {
+    min-height: 58px;
+    padding: 12px 16px 12px 8px;
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.field__prefix {
+    padding-left: 16px;
+    color: var(--forest);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+}
+
+.field__label {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    max-width: calc(100% - 56px);
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition:
+        top 160ms ease,
+        left 160ms ease,
+        padding 160ms ease,
+        color 160ms ease,
+        font-size 160ms ease,
+        letter-spacing 160ms ease,
+        transform 160ms ease;
+}
+
+.field:focus-within .field__label,
+.field--filled .field__label,
+.field--date .field__label {
+    top: 0;
+    left: 12px;
+    max-width: calc(100% - 24px);
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--forest);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transform: translateY(-50%);
+}
+
+.field__label-optional {
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.field--amount .field__label {
+    left: 40px;
+    max-width: calc(100% - 60px);
+}
+
+.field--amount:focus-within .field__label,
+.field--amount.field--filled .field__label {
+    left: 12px;
+    max-width: calc(100% - 24px);
+}
+
+.field__icon-button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    transform: translateY(-50%);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+
+.field__icon-button:hover {
+    background: rgba(22, 51, 0, 0.06);
+    color: var(--forest);
+}
+
+.field__icon-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.field__error {
+    margin-top: 5px;
+    color: var(--negative);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.transfer-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.form-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--negative-soft);
+    color: var(--negative);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.form-alert svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.transfer-form__submit {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 2px;
+    font-size: 0.9375rem;
+}
+
 .footer {
     width: 100%;
     max-width: 760px;
@@ -774,12 +1093,6 @@
 
     .brand__name {
         font-size: 1.25rem;
-    }
-
-    .avatar {
-        width: 40px;
-        height: 40px;
-        font-size: 0.875rem;
     }
 
     .page {
@@ -948,6 +1261,59 @@
 
     .chart-skeleton {
         height: 260px;
+    }
+
+    .balance-card__cta {
+        min-height: 50px;
+        margin-top: 22px;
+        font-size: 0.9375rem;
+    }
+
+    .notice {
+        margin-bottom: 20px;
+        padding: 12px 12px 12px 14px;
+        font-size: 0.875rem;
+    }
+
+    .add-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 2px;
+        margin-bottom: 22px;
+    }
+
+    .add-heading .page__date {
+        padding-bottom: 0;
+    }
+
+    .transfer-form {
+        gap: 20px;
+        padding: 28px;
+    }
+
+    .transfer-fields {
+        gap: 16px;
+    }
+
+    .field--amount .field__label {
+        left: 44px;
+    }
+
+    .field__prefix {
+        padding-left: 18px;
+        font-size: 1.5rem;
+    }
+
+    .field__input--amount {
+        min-height: 64px;
+        padding: 12px 18px 12px 9px;
+        font-size: 1.875rem;
+    }
+
+    .transfer-form__submit {
+        min-height: 54px;
+        font-size: 1rem;
     }
 
     .footer {

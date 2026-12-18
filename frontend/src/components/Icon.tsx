@@ -70,6 +70,33 @@ const paths: Record<IconName, ReactNode> = {
             <path d="M15 8h5v5" />
         </>
     ),
+    plus: (
+        <>
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+        </>
+    ),
+    arrowLeft: (
+        <>
+            <path d="M19 12H5" />
+            <path d="m11 18-6-6 6-6" />
+        </>
+    ),
+    check: <path d="m5 12 4.5 4.5L19 7" />,
+    close: (
+        <>
+            <path d="m6 6 12 12" />
+            <path d="m18 6-12 12" />
+        </>
+    ),
+    calendar: (
+        <>
+            <rect x="3.5" y="4.5" width="17" height="16" rx="3" />
+            <path d="M8 3v3" />
+            <path d="M16 3v3" />
+            <path d="M3.5 9.5h17" />
+        </>
+    ),
 };
 
 interface IconProps {
