@@ -36,26 +36,7 @@ export interface AccountSummary {
     date_to: string;
 }
 
-export interface AccountRating {
-    rating: number;
-}
-
 export const getHealth = () => apiGet<{ status: string }>('/health');
-
-export const getAccountRating = ({
-    account,
-    date_from,
-    date_to,
-}: {
-    account: string;
-    date_from?: string;
-    date_to?: string;
-}) =>
-    apiGet<AccountRating>('/transactions/rating', {
-        from_account: account,
-        date_from,
-        date_to,
-    });
 
 export const getAccountSummary = ({
     account,
