@@ -53,7 +53,7 @@ export function AddTransactionPage({
         },
         onError: () => {
             setFormError(
-                'Couldn’t save the transfer. Check that the tracker is running and try again.',
+                'Couldn’t save the transaction. Check that the tracker is running and try again.',
             );
         },
     });
@@ -122,7 +122,7 @@ export function AddTransactionPage({
             toValue &&
             fromValue.toLowerCase() === toValue.toLowerCase()
         ) {
-            nextErrors.to = 'TO must be different from FROM.';
+            nextErrors.to = 'To must be different from From.';
         }
         if (
             !amount.trim() ||
@@ -168,14 +168,15 @@ export function AddTransactionPage({
             </button>
 
             <div className="page__heading add-heading">
-                <h1>Add transaction</h1>
+                <h1 id="add-transaction-title">Add transaction</h1>
                 <p className="page__date">
                     Record money moving between accounts
                 </p>
             </div>
 
             <form
-                className="card transfer-form"
+                className="card transaction-form"
+                aria-labelledby="add-transaction-title"
                 noValidate
                 onSubmit={handleSubmit}
             >
@@ -217,7 +218,7 @@ export function AddTransactionPage({
                     ) : null}
                 </div>
 
-                <div className="transfer-fields">
+                <div className="transaction-fields">
                     <div
                         className={`field${from ? ' field--filled' : ''}${errors.from ? ' field--error' : ''}`}
                     >
@@ -242,7 +243,7 @@ export function AddTransactionPage({
                                 className="field__label"
                                 htmlFor="tx-from"
                             >
-                                FROM
+                                From
                             </label>
                         </div>
                         {errors.from ? (
@@ -273,7 +274,7 @@ export function AddTransactionPage({
                                 }
                             />
                             <label className="field__label" htmlFor="tx-to">
-                                TO
+                                To
                             </label>
                         </div>
                         {errors.to ? (
@@ -353,12 +354,12 @@ export function AddTransactionPage({
                 ) : null}
 
                 <button
-                    className="button transfer-form__submit"
+                    className="button transaction-form__submit"
                     type="submit"
                     disabled={mutation.isPending}
                 >
                     <Icon name="check" size={18} />
-                    {mutation.isPending ? 'Saving…' : 'Confirm transfer'}
+                    {mutation.isPending ? 'Saving…' : 'Save transaction'}
                 </button>
             </form>
         </main>

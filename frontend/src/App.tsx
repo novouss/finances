@@ -56,7 +56,7 @@ function App() {
 
     const handleCreated = (transaction: Transaction) => {
         setNotice(
-            `Transfer recorded — ${formatCurrency(transaction.amount)} from ${transaction.from_account ?? 'External'} to ${transaction.to_account ?? 'External'}.`,
+            `Transaction recorded — ${formatCurrency(transaction.amount)} from ${transaction.from_account ?? 'External'} to ${transaction.to_account ?? 'External'}.`,
         );
         navigate('overview');
     };

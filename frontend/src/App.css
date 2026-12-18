@@ -846,7 +846,7 @@
     margin-bottom: 18px;
 }
 
-.transfer-form {
+.transaction-form {
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -867,7 +867,7 @@
     align-items: center;
     min-height: 52px;
     border: 1px solid var(--line-strong);
-    border-radius: 14px;
+    border-radius: var(--radius-inner);
     background: var(--surface-soft);
     transition:
         border-color 160ms ease,
@@ -882,13 +882,13 @@
 }
 
 .field--error .field__control {
-    border-color: rgba(180, 35, 24, 0.55);
-    background: #fffafa;
+    border-color: color-mix(in srgb, var(--negative) 55%, transparent);
+    background: color-mix(in srgb, var(--negative-soft) 45%, var(--surface));
 }
 
 .field--error:focus-within .field__control {
     border-color: var(--negative);
-    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--negative) 12%, transparent);
 }
 
 .field__input {
@@ -974,7 +974,7 @@
     max-width: calc(100% - 24px);
     padding: 0 6px;
     border-radius: 4px;
-    background: var(--surface);
+    background: inherit;
     color: var(--forest);
     font-size: 0.6875rem;
     font-weight: 600;
@@ -1036,10 +1036,10 @@
     line-height: 1.35;
 }
 
-.transfer-fields {
+.transaction-fields {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
     align-items: start;
 }
 
@@ -1062,7 +1062,7 @@
     margin-top: 1px;
 }
 
-.transfer-form__submit {
+.transaction-form__submit {
     width: 100%;
     min-height: 52px;
     margin-top: 2px;
@@ -1280,19 +1280,20 @@
         align-items: flex-start;
         justify-content: flex-start;
         gap: 2px;
-        margin-bottom: 22px;
+        margin-bottom: 24px;
     }
 
     .add-heading .page__date {
         padding-bottom: 0;
     }
 
-    .transfer-form {
+    .transaction-form {
         gap: 20px;
         padding: 28px;
     }
 
-    .transfer-fields {
+    .transaction-fields {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 16px;
     }
 
@@ -1311,7 +1312,7 @@
         font-size: 1.875rem;
     }
 
-    .transfer-form__submit {
+    .transaction-form__submit {
         min-height: 54px;
         font-size: 1rem;
     }
