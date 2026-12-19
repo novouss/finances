@@ -149,6 +149,39 @@
     border-bottom: 0;
 }
 
+button.account-row {
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 11px 8px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: background-color 160ms ease;
+}
+
+button.account-row:last-child {
+    padding-bottom: 11px;
+    border-bottom: 0;
+}
+
+button.account-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+button.account-row:active {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+button.account-row:focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: -2px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
 .account-row__icon {
     display: grid;
     place-items: center;
@@ -166,6 +199,7 @@
 }
 
 .account-row__label {
+    display: block;
     overflow: hidden;
     color: #ffffff;
     font-size: 0.8125rem;
@@ -176,6 +210,7 @@
 }
 
 .account-row__share {
+    display: block;
     margin-top: 2px;
     color: rgba(255, 255, 255, 0.48);
     font-size: 0.6875rem;
@@ -193,6 +228,23 @@
     white-space: nowrap;
 }
 
+.account-row__chevron {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-left: -4px;
+    color: rgba(255, 255, 255, 0.42);
+    transition:
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+button.account-row:hover .account-row__chevron,
+button.account-row:focus-visible .account-row__chevron {
+    color: var(--lime);
+    transform: translateX(2px);
+}
+
 .balance-card__cta {
     display: inline-flex;
     align-items: center;
@@ -200,7 +252,7 @@
     gap: 8px;
     width: 100%;
     min-height: 48px;
-    margin-top: 18px;
+    margin-top: 8px;
     padding: 12px 18px;
     border: 0;
     border-radius: var(--radius-pill);
@@ -226,6 +278,59 @@
 .balance-card__cta:focus-visible {
     outline-color: #ffffff;
     outline-offset: 3px;
+}
+
+.account-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 26px 22px 22px;
+    text-align: center;
+}
+
+.account-hero__icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+    background: rgba(159, 232, 112, 0.14);
+    color: var(--lime);
+}
+
+.account-hero__name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: #ffffff;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+}
+
+.account-hero__balance {
+    max-width: 100%;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+    color: #ffffff;
+    font-size: clamp(2rem, 10vw, 3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+}
+
+.account-hero__caption {
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.balance-card__cta.account-hero__cta {
+    max-width: 300px;
+    margin-top: 20px;
 }
 
 .chart-card {
@@ -369,6 +474,10 @@
 
 .chart__overlay--empty {
     cursor: default;
+}
+
+.chart__zero-line {
+    stroke: rgba(22, 51, 0, 0.22);
 }
 
 .chart__crosshair {
@@ -664,12 +773,7 @@
 }
 
 .skeleton--light {
-    background: linear-gradient(
-        90deg,
-        #eef0e9 25%,
-        #f8f9f5 37%,
-        #eef0e9 63%
-    );
+    background: linear-gradient(90deg, #eef0e9 25%, #f8f9f5 37%, #eef0e9 63%);
     background-size: 400% 100%;
 }
 
@@ -1135,6 +1239,14 @@
         padding: 13px 0;
     }
 
+    button.account-row {
+        padding: 13px 8px;
+    }
+
+    button.account-row:last-child {
+        padding-bottom: 13px;
+    }
+
     .account-row__icon {
         width: 38px;
         height: 38px;
@@ -1147,6 +1259,31 @@
 
     .account-row__amount {
         font-size: 0.9375rem;
+    }
+
+    .account-hero {
+        padding: 32px 30px 30px;
+    }
+
+    .account-hero__icon {
+        width: 52px;
+        height: 52px;
+        margin-bottom: 14px;
+        border-radius: 17px;
+    }
+
+    .account-hero__name {
+        font-size: 1.5rem;
+    }
+
+    .account-hero__balance {
+        margin-top: 12px;
+        font-size: 3.25rem;
+    }
+
+    .balance-card__cta.account-hero__cta {
+        max-width: 320px;
+        margin-top: 24px;
     }
 
     .chart-card,
@@ -1265,7 +1402,7 @@
 
     .balance-card__cta {
         min-height: 50px;
-        margin-top: 22px;
+        margin-top: 12px;
         font-size: 0.9375rem;
     }
 

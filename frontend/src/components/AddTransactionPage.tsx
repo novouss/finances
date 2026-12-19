@@ -9,9 +9,12 @@ import {
     parseAmountInput,
 } from '../lib/amount';
 import { toLocalIsoDate } from '../lib/format';
+import { BackLink } from './BackLink';
 import { Icon } from './Icon';
 
 interface AddTransactionPageProps {
+    initialFrom?: string;
+    backLabel?: string;
     onBack: () => void;
     onCreated: (transaction: Transaction) => void;
 }
@@ -27,6 +30,8 @@ const FIELD_IDS: Record<FieldName, string> = {
 };
 
 export function AddTransactionPage({
+    initialFrom = '',
+    backLabel = 'Overview',
     onBack,
     onCreated,
 }: AddTransactionPageProps) {
@@ -34,7 +39,7 @@ export function AddTransactionPage({
     const dateInputRef = useRef<HTMLInputElement>(null);
     const amountInputRef = useRef<HTMLInputElement>(null);
     const [date, setDate] = useState(() => toLocalIsoDate(new Date()));
-    const [from, setFrom] = useState('');
+    const [from, setFrom] = useState(initialFrom);
     const [to, setTo] = useState('');
     const [amount, setAmount] = useState('');
     const [description, setDescription] = useState('');
@@ -75,11 +80,7 @@ export function AddTransactionPage({
         setAmount(formatted);
         clearError('amount');
 
-        const nextCaret = getAmountCaretPosition(
-            rawValue,
-            rawCaret,
-            formatted,
-        );
+        const nextCaret = getAmountCaretPosition(rawValue, rawCaret, formatted);
         requestAnimationFrame(() => {
             const field = amountInputRef.current;
             if (!field) return;
@@ -162,10 +163,7 @@ export function AddTransactionPage({
 
     return (
         <main className="page">
-            <button className="back-link" type="button" onClick={onBack}>
-                <Icon name="arrowLeft" size={16} />
-                Overview
-            </button>
+            <BackLink label={backLabel} onClick={onBack} />
 
             <div className="page__heading add-heading">
                 <h1 id="add-transaction-title">Add transaction</h1>
@@ -239,10 +237,7 @@ export function AddTransactionPage({
                                     errors.from ? 'tx-from-error' : undefined
                                 }
                             />
-                            <label
-                                className="field__label"
-                                htmlFor="tx-from"
-                            >
+                            <label className="field__label" htmlFor="tx-from">
                                 From
                             </label>
                         </div>
@@ -289,10 +284,7 @@ export function AddTransactionPage({
                     className={`field field--amount${amount ? ' field--filled' : ''}${errors.amount ? ' field--error' : ''}`}
                 >
                     <div className="field__control">
-                        <span
-                            className="field__prefix"
-                            aria-hidden="true"
-                        >
+                        <span className="field__prefix" aria-hidden="true">
                             ₱
                         </span>
                         <input
@@ -320,9 +312,7 @@ export function AddTransactionPage({
                     ) : null}
                 </div>
 
-                <div
-                    className={`field${description ? ' field--filled' : ''}`}
-                >
+                <div className={`field${description ? ' field--filled' : ''}`}>
                     <div className="field__control">
                         <input
                             id="tx-description"

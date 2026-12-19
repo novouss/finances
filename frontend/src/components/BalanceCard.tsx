@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Transaction } from '../api/transaction';
 import { computeBalances } from '../lib/analytics';
+import type { AccountKey } from '../lib/accounts';
 import { TRACKED_ACCOUNTS } from '../lib/accounts';
 import { formatCurrency } from '../lib/format';
 import { Icon } from './Icon';
@@ -9,12 +10,14 @@ interface BalanceCardProps {
     transactions: Transaction[];
     isLoading: boolean;
     onAdd: () => void;
+    onSelectAccount: (account: AccountKey) => void;
 }
 
 export function BalanceCard({
     transactions,
     isLoading,
     onAdd,
+    onSelectAccount,
 }: BalanceCardProps) {
     const { balances, total } = useMemo(
         () => computeBalances(transactions),
@@ -100,30 +103,37 @@ export function BalanceCard({
                     }
 
                     return (
-                        <div className="account-row" key={account.key}>
+                        <button
+                            className="account-row"
+                            key={account.key}
+                            type="button"
+                            onClick={() => onSelectAccount(account.key)}
+                        >
                             <span className="account-row__icon">
                                 <Icon name={account.icon} size={18} />
                             </span>
-                            <div className="account-row__meta">
-                                <div className="account-row__label">
+                            <span className="account-row__meta">
+                                <span className="account-row__label">
                                     {account.label}
-                                </div>
-                                <div className="account-row__share">
+                                </span>
+                                <span className="account-row__share">
                                     {shareLabel}
-                                </div>
-                            </div>
-                            <div className="account-row__amount">
+                                </span>
+                            </span>
+                            <span className="account-row__amount">
                                 {formatCurrency(value)}
-                            </div>
-                        </div>
+                            </span>
+                            <span
+                                className="account-row__chevron"
+                                aria-hidden="true"
+                            >
+                                <Icon name="chevronRight" size={16} />
+                            </span>
+                        </button>
                     );
                 })}
             </div>
-            <button
-                className="balance-card__cta"
-                type="button"
-                onClick={onAdd}
-            >
+            <button className="balance-card__cta" type="button" onClick={onAdd}>
                 <Icon name="plus" size={18} />
                 Add transaction
             </button>

@@ -11,6 +11,7 @@ export type IconName =
     | 'trend'
     | 'plus'
     | 'arrowLeft'
+    | 'chevronRight'
     | 'check'
     | 'close'
     | 'calendar';

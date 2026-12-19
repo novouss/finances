@@ -3,23 +3,66 @@ import { useQuery } from '@tanstack/react-query';
 import type { Transaction } from './api/transaction';
 import { listTransactions } from './api/transaction';
 import './App.css';
+import { AccountPage } from './components/AccountPage';
 import { AddTransactionPage } from './components/AddTransactionPage';
 import { BalanceCard } from './components/BalanceCard';
+import { ErrorPanel } from './components/ErrorPanel';
 import { Icon } from './components/Icon';
-import { PurchasesChart } from './components/PurchasesChart';
+import { Notice } from './components/Notice';
 import { TransactionsCard } from './components/TransactionsCard';
+import type { AccountKey } from './lib/accounts';
+import { isTrackedAccount, TRACKED_ACCOUNTS } from './lib/accounts';
 import { formatCurrency, formatPageDate } from './lib/format';
 
 const EMPTY_TRANSACTIONS: Transaction[] = [];
+const OVERVIEW_HASH = '#/';
 
-type View = 'overview' | 'add';
+type View =
+    | { name: 'overview' }
+    | { name: 'add'; fromAccount: AccountKey | null }
+    | { name: 'account'; account: AccountKey };
 
-function getViewFromHash(): View {
-    return window.location.hash === '#add' ? 'add' : 'overview';
+function getAccountHash(account: AccountKey): string {
+    return `#/account/${encodeURIComponent(account)}`;
+}
+
+function getAddHash(fromAccount: AccountKey | null = null): string {
+    return fromAccount
+        ? `#add?from=${encodeURIComponent(fromAccount)}`
+        : '#add';
+}
+
+function getViewFromHash(hash: string): View {
+    if (hash === '#add' || hash.startsWith('#add?')) {
+        let fromAccount: AccountKey | null = null;
+        const queryIndex = hash.indexOf('?');
+        if (queryIndex >= 0) {
+            const candidate = new URLSearchParams(
+                hash.slice(queryIndex + 1),
+            ).get('from');
+            if (isTrackedAccount(candidate)) fromAccount = candidate;
+        }
+        return { name: 'add', fromAccount };
+    }
+
+    if (hash.startsWith('#/account/')) {
+        try {
+            const key = decodeURIComponent(hash.slice('#/account/'.length));
+            if (isTrackedAccount(key)) {
+                return { name: 'account', account: key };
+            }
+        } catch {
+            // Malformed escape falls back to the overview.
+        }
+    }
+
+    return { name: 'overview' };
 }
 
 function App() {
-    const [view, setView] = useState<View>(() => getViewFromHash());
+    const [view, setView] = useState<View>(() =>
+        getViewFromHash(window.location.hash),
+    );
     const [notice, setNotice] = useState<string | null>(null);
 
     const { data, isLoading, isError, refetch } = useQuery<Transaction[]>({
@@ -34,7 +77,7 @@ function App() {
     });
 
     useEffect(() => {
-        const syncView = () => setView(getViewFromHash());
+        const syncView = () => setView(getViewFromHash(window.location.hash));
         window.addEventListener('hashchange', syncView);
         window.addEventListener('popstate', syncView);
         return () => {
@@ -43,25 +86,38 @@ function App() {
         };
     }, []);
 
-    const navigate = (nextView: View) => {
-        if (nextView === 'add') {
-            setNotice(null);
+    const navigate = (hash: string) => {
+        if (window.location.hash !== hash) {
+            window.location.hash = hash;
         }
-        const nextHash = nextView === 'add' ? '#add' : '#/';
-        if (window.location.hash !== nextHash) {
-            window.location.hash = nextHash;
-        }
-        setView(nextView);
+        setView(getViewFromHash(hash));
     };
+
+    const openAdd = (fromAccount: AccountKey | null = null) => {
+        setNotice(null);
+        navigate(getAddHash(fromAccount));
+    };
+
+    const addFromAccount = view.name === 'add' ? view.fromAccount : null;
 
     const handleCreated = (transaction: Transaction) => {
         setNotice(
             `Transaction recorded — ${formatCurrency(transaction.amount)} from ${transaction.from_account ?? 'External'} to ${transaction.to_account ?? 'External'}.`,
         );
-        navigate('overview');
+        navigate(
+            addFromAccount ? getAccountHash(addFromAccount) : OVERVIEW_HASH,
+        );
     };
 
+    const activeAccount =
+        view.name === 'account'
+            ? (TRACKED_ACCOUNTS.find(
+                  (account) => account.key === view.account,
+              ) ?? null)
+            : null;
+
     const transactions = data ?? EMPTY_TRANSACTIONS;
+    const loadError = isError && !data;
     const today = new Date();
 
     return (
@@ -75,10 +131,33 @@ function App() {
                 </a>
             </header>
 
-            {view === 'add' ? (
+            {view.name === 'add' ? (
                 <AddTransactionPage
-                    onBack={() => navigate('overview')}
+                    key={addFromAccount ?? 'overview'}
+                    initialFrom={addFromAccount ?? undefined}
+                    backLabel={addFromAccount ?? 'Overview'}
+                    onBack={() =>
+                        navigate(
+                            addFromAccount
+                                ? getAccountHash(addFromAccount)
+                                : OVERVIEW_HASH,
+                        )
+                    }
                     onCreated={handleCreated}
+                />
+            ) : view.name === 'account' && activeAccount ? (
+                <AccountPage
+                    account={activeAccount}
+                    transactions={transactions}
+                    isLoading={isLoading}
+                    loadError={loadError}
+                    notice={notice}
+                    onDismissNotice={() => setNotice(null)}
+                    onRetry={() => {
+                        void refetch();
+                    }}
+                    onBack={() => navigate(OVERVIEW_HASH)}
+                    onAdd={() => openAdd(activeAccount.key)}
                 />
             ) : (
                 <main className="page">
@@ -88,23 +167,13 @@ function App() {
                     </div>
 
                     {notice ? (
-                        <div className="notice" role="status">
-                            <span className="notice__icon">
-                                <Icon name="check" size={16} />
-                            </span>
-                            <span className="notice__text">{notice}</span>
-                            <button
-                                className="notice__close"
-                                type="button"
-                                aria-label="Dismiss notification"
-                                onClick={() => setNotice(null)}
-                            >
-                                <Icon name="close" size={16} />
-                            </button>
-                        </div>
+                        <Notice
+                            message={notice}
+                            onDismiss={() => setNotice(null)}
+                        />
                     ) : null}
 
-                    {isError && !data ? (
+                    {loadError ? (
                         <ErrorPanel
                             onRetry={() => {
                                 void refetch();
@@ -115,11 +184,10 @@ function App() {
                             <BalanceCard
                                 transactions={transactions}
                                 isLoading={isLoading}
-                                onAdd={() => navigate('add')}
-                            />
-                            <PurchasesChart
-                                transactions={transactions}
-                                isLoading={isLoading}
+                                onAdd={() => openAdd(null)}
+                                onSelectAccount={(account) =>
+                                    navigate(getAccountHash(account))
+                                }
                             />
                             <TransactionsCard
                                 transactions={transactions}
@@ -130,28 +198,7 @@ function App() {
                 </main>
             )}
 
-            <footer className="footer">
-                Your data stays on this device.
-            </footer>
-        </div>
-    );
-}
-
-function ErrorPanel({ onRetry }: { onRetry: () => void }) {
-    return (
-        <div className="card error-card" role="alert">
-            <span className="error-card__icon">
-                <Icon name="alert" size={22} />
-            </span>
-            <h2 className="error-card__title">Can’t reach your tracker</h2>
-            <p className="error-card__text">
-                Make sure the local backend is running on port 8000, then try
-                again.
-            </p>
-            <button className="button" type="button" onClick={onRetry}>
-                <Icon name="refresh" size={16} />
-                Try again
-            </button>
+            <footer className="footer">Your data stays on this device.</footer>
         </div>
     );
 }

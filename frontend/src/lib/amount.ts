@@ -4,10 +4,7 @@ export function formatAmountInput(value: string): string {
 
     const [rawWhole = '', ...decimalParts] = cleaned.split('.');
     const normalizedWhole = rawWhole.replace(/^0+(?=\d)/, '');
-    const groupedWhole = normalizedWhole.replace(
-        /\B(?=(\d{3})+(?!\d))/g,
-        ',',
-    );
+    const groupedWhole = normalizedWhole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
     if (decimalParts.length === 0) return groupedWhole;
 

@@ -22,19 +22,28 @@ export interface BalanceBreakdown {
     total: number;
 }
 
-export interface PurchasePoint {
+export interface AccountBalancePoint {
     key: string;
     date: Date;
     label: string;
     axisLabel: string;
-    value: number;
+    balance: number;
 }
 
-export interface PurchaseSeries {
-    points: PurchasePoint[];
-    total: number;
-    maxValue: number;
+export interface AccountBalanceSeries {
+    points: AccountBalancePoint[];
+    openingBalance: number;
+    closingBalance: number;
+    netChange: number;
     rangeLabel: string;
+    transactionCount: number;
+}
+
+interface SeriesBucket {
+    key: string;
+    date: Date;
+    label: string;
+    axisLabel: string;
 }
 
 const DAY_MS = 86_400_000;
@@ -68,7 +77,9 @@ function startOfMonth(date: Date): Date {
 }
 
 function addMonths(date: Date, months: number): Date {
-    return new Date(date.getFullYear(), date.getMonth() + months, 1);
+    const next = new Date(date);
+    next.setMonth(next.getMonth() + months);
+    return next;
 }
 
 function dayDiff(from: Date, to: Date): number {
@@ -81,9 +92,7 @@ function dayDiff(from: Date, to: Date): number {
     return Math.floor((toUtc - fromUtc) / DAY_MS);
 }
 
-export function computeBalances(
-    transactions: Transaction[],
-): BalanceBreakdown {
+export function computeBalances(transactions: Transaction[]): BalanceBreakdown {
     const balances = Object.fromEntries(
         TRACKED_ACCOUNTS.map((account) => [account.key, 0]),
     ) as Record<AccountKey, number>;
@@ -104,13 +113,6 @@ export function computeBalances(
     return { balances, total };
 }
 
-export function isPurchase(transaction: Transaction): boolean {
-    return (
-        isTrackedAccount(transaction.from_account) &&
-        !isTrackedAccount(transaction.to_account)
-    );
-}
-
 export function sortTransactions(transactions: Transaction[]): Transaction[] {
     return [...transactions].sort((a, b) => {
         const dateDiff =
@@ -121,10 +123,7 @@ export function sortTransactions(transactions: Transaction[]): Transaction[] {
     });
 }
 
-export function formatTransactionDate(
-    date: Date,
-    now = new Date(),
-): string {
+export function formatTransactionDate(date: Date, now = new Date()): string {
     const options: Intl.DateTimeFormatOptions = {
         month: 'short',
         day: 'numeric',
@@ -163,13 +162,15 @@ function formatTooltipDate(date: Date, range: RangeKey): string {
     }
     return new Intl.DateTimeFormat('en', {
         month: 'short',
-        year: 'numeric',
+        year: '2-digit',
     }).format(date);
 }
 
 function formatAxisDate(date: Date, range: RangeKey): string {
     if (range === '7D') {
-        return new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date);
+        return new Intl.DateTimeFormat('en', {
+            weekday: 'short',
+        }).format(date);
     }
     if (range === '1M' || range === '6M') {
         return new Intl.DateTimeFormat('en', {
@@ -178,7 +179,9 @@ function formatAxisDate(date: Date, range: RangeKey): string {
         }).format(date);
     }
     if (range === '1Y') {
-        return new Intl.DateTimeFormat('en', { month: 'short' }).format(date);
+        return new Intl.DateTimeFormat('en', {
+            month: 'short',
+        }).format(date);
     }
     return new Intl.DateTimeFormat('en', {
         month: 'short',
@@ -186,24 +189,24 @@ function formatAxisDate(date: Date, range: RangeKey): string {
     }).format(date);
 }
 
-function getRangeLabel(range: RangeKey): string {
+function getNetChangeRangeLabel(range: RangeKey): string {
     switch (range) {
         case '7D':
-            return 'Spent in the last 7 days';
+            return 'Net change over the last 7 days';
         case '1M':
-            return 'Spent in the last 30 days';
+            return 'Net change over the last 30 days';
         case '6M':
-            return 'Spent in the last 6 months';
+            return 'Net change over the last 6 months';
         case '1Y':
-            return 'Spent in the last 12 months';
+            return 'Net change over the last 12 months';
         case 'ALL':
-            return 'Spent all time';
+            return 'Net change all time';
     }
 }
 
 function getSeriesStart(
     range: RangeKey,
-    purchases: Transaction[],
+    transactions: Transaction[],
     now: Date,
 ): Date {
     switch (range) {
@@ -216,7 +219,7 @@ function getSeriesStart(
         case '1Y':
             return startOfMonth(addMonths(now, -11));
         case 'ALL': {
-            const earliest = purchases.reduce((min, transaction) => {
+            const earliest = transactions.reduce((min, transaction) => {
                 const date = parseTransactionDate(transaction.date);
                 return date < min ? date : min;
             }, startOfMonth(now));
@@ -225,88 +228,155 @@ function getSeriesStart(
     }
 }
 
-export function buildPurchaseSeries(
+function createSeriesBuckets(
     transactions: Transaction[],
     range: RangeKey,
-    now = new Date(),
-): PurchaseSeries {
-    const purchases = transactions.filter(isPurchase);
-    const start = getSeriesStart(range, purchases, now);
+    now: Date,
+): { buckets: SeriesBucket[]; indexFor: (date: Date) => number } {
+    const start = getSeriesStart(range, transactions, now);
     const end = startOfDay(now);
-    const points: PurchasePoint[] = [];
-
-    const addPoint = (key: string, date: Date) => {
-        points.push({
-            key,
-            date,
-            label: formatTooltipDate(date, range),
-            axisLabel: formatAxisDate(date, range),
-            value: 0,
-        });
-    };
 
     if (range === '7D' || range === '1M') {
         const days = dayDiff(start, end) + 1;
-        for (let index = 0; index < days; index += 1) {
-            addPoint(`day-${index}`, addDays(start, index));
-        }
-        for (const transaction of purchases) {
-            const index = dayDiff(
-                start,
-                parseTransactionDate(transaction.date),
-            );
-            if (index >= 0 && index < points.length) {
-                points[index].value += transaction.amount;
-            }
-        }
-    } else if (range === '6M') {
+        const buckets: SeriesBucket[] = Array.from(
+            { length: Math.max(1, days) },
+            (_, index) => {
+                const date = addDays(start, index);
+                return {
+                    key: `day-${index}`,
+                    date,
+                    label: formatTooltipDate(date, range),
+                    axisLabel: formatAxisDate(date, range),
+                };
+            },
+        );
+        return {
+            buckets,
+            indexFor: (date) => {
+                const index = dayDiff(start, date);
+                return index >= 0 && index < buckets.length ? index : -1;
+            },
+        };
+    }
+
+    if (range === '6M') {
         const totalDays = dayDiff(start, end) + 1;
         const bucketCount = Math.max(1, Math.ceil(totalDays / 7));
-        for (let index = 0; index < bucketCount; index += 1) {
-            addPoint(`week-${index}`, addDays(start, index * 7));
-        }
-        for (const transaction of purchases) {
-            const index = Math.floor(
-                dayDiff(start, parseTransactionDate(transaction.date)) / 7,
-            );
-            if (index >= 0 && index < points.length) {
-                points[index].value += transaction.amount;
-            }
-        }
-    } else {
-        const startMonth = startOfMonth(start);
-        const endMonth = startOfMonth(end);
-        let cursor = startMonth;
-        let index = 0;
-        while (cursor <= endMonth && index < 600) {
-            addPoint(
-                `month-${cursor.getFullYear()}-${cursor.getMonth()}`,
-                new Date(cursor),
-            );
-            cursor = addMonths(cursor, 1);
-            index += 1;
-        }
-        if (points.length === 0) {
-            addPoint(
-                `month-${endMonth.getFullYear()}-${endMonth.getMonth()}`,
-                endMonth,
-            );
-        }
-        for (const transaction of purchases) {
-            const date = parseTransactionDate(transaction.date);
+        const buckets: SeriesBucket[] = Array.from(
+            { length: bucketCount },
+            (_, index) => {
+                const date = addDays(start, index * 7);
+                return {
+                    key: `week-${index}`,
+                    date,
+                    label: formatTooltipDate(date, range),
+                    axisLabel: formatAxisDate(date, range),
+                };
+            },
+        );
+        return {
+            buckets,
+            indexFor: (date) => {
+                const index = Math.floor(dayDiff(start, date) / 7);
+                return index >= 0 && index < buckets.length ? index : -1;
+            },
+        };
+    }
+
+    const startMonth = startOfMonth(start);
+    const endMonth = startOfMonth(end);
+    const buckets: SeriesBucket[] = [];
+    let cursor = startMonth;
+    let index = 0;
+    while (cursor <= endMonth && index < 600) {
+        buckets.push({
+            key: `month-${cursor.getFullYear()}-${cursor.getMonth()}`,
+            date: new Date(cursor),
+            label: formatTooltipDate(cursor, range),
+            axisLabel: formatAxisDate(cursor, range),
+        });
+        cursor = addMonths(cursor, 1);
+        index += 1;
+    }
+    if (buckets.length === 0) {
+        buckets.push({
+            key: `month-${endMonth.getFullYear()}-${endMonth.getMonth()}`,
+            date: endMonth,
+            label: formatTooltipDate(endMonth, range),
+            axisLabel: formatAxisDate(endMonth, range),
+        });
+    }
+    return {
+        buckets,
+        indexFor: (date) => {
             const indexFromStart =
                 (date.getFullYear() - startMonth.getFullYear()) * 12 +
                 (date.getMonth() - startMonth.getMonth());
-            if (indexFromStart >= 0 && indexFromStart < points.length) {
-                points[indexFromStart].value += transaction.amount;
+            return indexFromStart >= 0 && indexFromStart < buckets.length
+                ? indexFromStart
+                : -1;
+        },
+    };
+}
+
+export function buildAccountBalanceSeries(
+    transactions: Transaction[],
+    account: AccountKey,
+    range: RangeKey,
+    now = new Date(),
+): AccountBalanceSeries {
+    const related = transactions.filter(
+        (transaction) =>
+            transaction.from_account === account ||
+            transaction.to_account === account,
+    );
+    const { buckets, indexFor } = createSeriesBuckets(related, range, now);
+    const start = getSeriesStart(range, related, now);
+
+    let openingBalance = 0;
+    for (const transaction of related) {
+        const date = parseTransactionDate(transaction.date);
+        if (date < start) {
+            if (transaction.to_account === account) {
+                openingBalance += transaction.amount;
+            }
+            if (transaction.from_account === account) {
+                openingBalance -= transaction.amount;
             }
         }
     }
 
-    const total = points.reduce((sum, point) => sum + point.value, 0);
-    const maxValue = points.reduce(
-        (max, point) => Math.max(max, point.value),
-        0,
-    );
-    return { points, total, maxValue, rangeLabel: getRangeLabel(range) };
+    const netByIndex = new Array(buckets.length).fill(0);
+    for (const transaction of related) {
+        const index = indexFor(parseTransactionDate(transaction.date));
+        if (index < 0 || index >= netByIndex.length) continue;
+        if (transaction.to_account === account) {
+            netByIndex[index] += transaction.amount;
+        }
+        if (transaction.from_account === account) {
+            netByIndex[index] -= transaction.amount;
+        }
+    }
+
+    const points: AccountBalancePoint[] = [];
+    let runningBalance = openingBalance;
+    for (let index = 0; index < buckets.length; index += 1) {
+        runningBalance += netByIndex[index] ?? 0;
+        const bucket = buckets[index];
+        if (!bucket) continue;
+        points.push({ ...bucket, balance: runningBalance });
+    }
+
+    const closingBalance =
+        points.length > 0 ? points[points.length - 1].balance : openingBalance;
+    const netChange = closingBalance - openingBalance;
+
+    return {
+        points,
+        openingBalance,
+        closingBalance,
+        netChange,
+        rangeLabel: getNetChangeRangeLabel(range),
+        transactionCount: related.length,
+    };
 }

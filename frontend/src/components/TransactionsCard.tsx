@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Transaction } from '../api/transaction';
+import type { AccountKey } from '../lib/accounts';
 import { accountInitials, isTrackedAccount } from '../lib/accounts';
 import {
     formatTransactionDate,
@@ -13,6 +14,10 @@ import { Icon } from './Icon';
 interface TransactionsCardProps {
     transactions: Transaction[];
     isLoading: boolean;
+    focusAccount?: AccountKey;
+    subtitle?: string;
+    emptyTitle?: string;
+    emptyText?: string;
 }
 
 const PAGE_SIZE = 8;
@@ -34,25 +39,36 @@ function getBadgeStyle(seed: string): CSSProperties {
     return BADGE_COLORS[hash % BADGE_COLORS.length] ?? BADGE_COLORS[0];
 }
 
-function TransactionRow({ transaction }: { transaction: Transaction }) {
-    const incoming =
-        isTrackedAccount(transaction.to_account) &&
-        !isTrackedAccount(transaction.from_account);
-    const outgoing =
-        isTrackedAccount(transaction.from_account) &&
-        !isTrackedAccount(transaction.to_account);
+function TransactionRow({
+    transaction,
+    focusAccount,
+}: {
+    transaction: Transaction;
+    focusAccount?: AccountKey;
+}) {
+    const incoming = focusAccount
+        ? transaction.to_account === focusAccount
+        : isTrackedAccount(transaction.to_account) &&
+          !isTrackedAccount(transaction.from_account);
+    const outgoing = focusAccount
+        ? transaction.from_account === focusAccount
+        : isTrackedAccount(transaction.from_account) &&
+          !isTrackedAccount(transaction.to_account);
     const internal =
         isTrackedAccount(transaction.from_account) &&
         isTrackedAccount(transaction.to_account);
     const fromLabel = transaction.from_account ?? 'External';
     const toLabel = transaction.to_account ?? 'External';
+    const counterparty = focusAccount
+        ? incoming
+            ? transaction.from_account
+            : transaction.to_account
+        : transaction.to_account || transaction.from_account;
     const primary =
-        transaction.description?.trim() ||
-        transaction.to_account ||
-        transaction.from_account ||
-        'Transaction';
-    const badgeSeed =
-        transaction.to_account ?? transaction.from_account ?? 'external';
+        transaction.description?.trim() || counterparty || 'Transaction';
+    const badgeSeed = focusAccount
+        ? (counterparty ?? 'External')
+        : (transaction.to_account ?? transaction.from_account ?? 'external');
     const dateLabel = formatTransactionDate(
         parseTransactionDate(transaction.date),
     );
@@ -158,8 +174,13 @@ function TransactionsSkeleton() {
 export function TransactionsCard({
     transactions,
     isLoading,
+    focusAccount,
+    subtitle = 'Where your money moved',
+    emptyTitle = 'No transactions yet',
+    emptyText = 'Your transaction history will appear here once you add entries.',
 }: TransactionsCardProps) {
     const [query, setQuery] = useState('');
+    const titleId = useId();
 
     const sorted = useMemo(
         () => sortTransactions(transactions),
@@ -187,21 +208,13 @@ export function TransactionsCard({
     const isSearching = query.trim().length > 0;
 
     return (
-        <section
-            className="card transactions-card"
-            aria-labelledby="transactions-title"
-        >
+        <section className="card transactions-card" aria-labelledby={titleId}>
             <div className="transactions-card__header">
                 <div>
-                    <h2
-                        className="transactions-card__title"
-                        id="transactions-title"
-                    >
+                    <h2 className="transactions-card__title" id={titleId}>
                         Transactions
                     </h2>
-                    <p className="transactions-card__subtitle">
-                        Where your money moved
-                    </p>
+                    <p className="transactions-card__subtitle">{subtitle}</p>
                 </div>
                 <label className="search">
                     <Icon name="search" size={17} />
@@ -221,6 +234,7 @@ export function TransactionsCard({
                         <TransactionRow
                             key={transaction.id}
                             transaction={transaction}
+                            focusAccount={focusAccount}
                         />
                     ))
                 ) : (
@@ -234,12 +248,12 @@ export function TransactionsCard({
                         <span className="empty-state__title">
                             {isSearching
                                 ? 'No matching transactions'
-                                : 'No transactions yet'}
+                                : emptyTitle}
                         </span>
                         <span className="empty-state__text">
                             {isSearching
                                 ? 'Try a different description or account name.'
-                                : 'Your transaction history will appear here once you add entries.'}
+                                : emptyText}
                         </span>
                     </div>
                 )}
