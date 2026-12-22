@@ -58,3 +58,8 @@ export function parseLocalIsoDate(value: string): Date | null {
         Number(match[3]),
     );
 }
+
+export function formatSignedCurrency(value: number): string {
+    if (value > 0) return `+${formatCurrency(value)}`;
+    return formatCurrency(value);
+}

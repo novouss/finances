@@ -10,9 +10,9 @@ export function ErrorPanel({ onRetry }: ErrorPanelProps) {
             <span className="error-card__icon">
                 <Icon name="alert" size={22} />
             </span>
-            <h2 className="error-card__title">Can’t reach your tracker</h2>
+            <h2 className="error-card__title">Can’t load your transactions</h2>
             <p className="error-card__text">
-                Make sure the local backend is running on port 8000, then try
+                The tracker isn’t responding. Make sure it’s running, then try
                 again.
             </p>
             <button className="button" type="button" onClick={onRetry}>

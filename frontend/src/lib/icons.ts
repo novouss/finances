@@ -14,4 +14,10 @@ export type IconName =
     | 'chevronRight'
     | 'check'
     | 'close'
-    | 'calendar';
+    | 'calendar'
+    | 'sort'
+    | 'filter'
+    | 'sun'
+    | 'moon'
+    | 'arrowUp'
+    | 'arrowDown';

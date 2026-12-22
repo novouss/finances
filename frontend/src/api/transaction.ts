@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost } from './client';
 
 export interface Transaction {
     id: number;
@@ -18,6 +18,8 @@ export interface TransactionCreate {
     amount: number;
     description?: string | null;
 }
+
+export type TransactionUpdate = Partial<TransactionCreate>;
 
 export interface TransactionFilters {
     from_account?: string;
@@ -84,3 +86,18 @@ export const createTransaction = (data: TransactionCreate) =>
         amount: data.amount,
         description: data.description ?? null,
     });
+
+export const updateTransaction = (id: number, data: TransactionUpdate) => {
+    const payload: Record<string, unknown> = {};
+    if (data.date !== undefined) payload.date = data.date;
+    if (data.from_account !== undefined)
+        payload.from_account = data.from_account;
+    if (data.to_account !== undefined) payload.to_account = data.to_account;
+    if (data.amount !== undefined) payload.amount = data.amount;
+    if (data.description !== undefined)
+        payload.description = data.description ?? '';
+    return apiPatch<Transaction>(`/transactions/id/${id}`, payload);
+};
+
+export const deleteTransaction = (id: number) =>
+    apiDelete(`/transactions/id/${id}`);

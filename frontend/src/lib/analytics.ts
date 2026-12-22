@@ -380,3 +380,75 @@ export function buildAccountBalanceSeries(
         transactionCount: related.length,
     };
 }
+
+export function computeRecentChange(
+    transactions: Transaction[],
+    days = 30,
+    account: AccountKey | null = null,
+    now = new Date(),
+): number {
+    const since = startOfDay(addDays(now, -(days - 1)));
+    let change = 0;
+    for (const transaction of transactions) {
+        const date = parseTransactionDate(transaction.date);
+        if (date < since) continue;
+        if (account) {
+            if (transaction.to_account === account) change += transaction.amount;
+            if (transaction.from_account === account)
+                change -= transaction.amount;
+            continue;
+        }
+        if (isTrackedAccount(transaction.to_account)) change += transaction.amount;
+        if (isTrackedAccount(transaction.from_account))
+            change -= transaction.amount;
+    }
+    return change;
+}
+
+/**
+ * Returns balances for the equivalent previous range, aligned to the current
+ * series' point count so the two can be plotted on the same x positions.
+ */
+export function buildPreviousBalanceSeries(
+    transactions: Transaction[],
+    account: AccountKey,
+    range: RangeKey,
+    pointCount: number,
+    now = new Date(),
+): number[] {
+    if (range === 'ALL' || pointCount === 0) return [];
+    let shiftedNow: Date;
+    switch (range) {
+        case '7D':
+            shiftedNow = addDays(now, -7);
+            break;
+        case '1M':
+            shiftedNow = addDays(now, -30);
+            break;
+        case '6M':
+            shiftedNow = addMonths(now, -6);
+            break;
+        case '1Y':
+            shiftedNow = addMonths(now, -12);
+            break;
+    }
+    const previous = buildAccountBalanceSeries(
+        transactions,
+        account,
+        range,
+        shiftedNow,
+    ).points;
+    if (previous.length === 0) return [];
+    if (previous.length === pointCount) {
+        return previous.map((point) => point.balance);
+    }
+    return Array.from({ length: pointCount }, (_, index) => {
+        const sourceIndex =
+            pointCount === 1
+                ? previous.length - 1
+                : Math.round(
+                      (index * (previous.length - 1)) / (pointCount - 1),
+                  );
+        return previous[sourceIndex]?.balance ?? previous.at(-1)?.balance ?? 0;
+    });
+}

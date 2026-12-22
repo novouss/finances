@@ -39,3 +39,23 @@ export async function apiPost<T>(
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     return res.json();
 }
+
+export async function apiPatch<T>(
+    path: string,
+    body: Record<string, unknown>,
+): Promise<T> {
+    const url = `${BASE_URL}${path}`;
+    const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+    return res.json();
+}
+
+export async function apiDelete(path: string): Promise<void> {
+    const url = `${BASE_URL}${path}`;
+    const res = await fetch(url, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+}
