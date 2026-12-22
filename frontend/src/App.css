@@ -187,16 +187,6 @@
     align-items: start;
 }
 
-@media (min-width: 960px) {
-    .overview-grid {
-        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    }
-
-    .account-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    }
-}
-
 /* Shared surfaces */
 .card {
     border: 1px solid var(--line);
