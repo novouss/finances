@@ -6,9 +6,11 @@ import './App.css';
 import { AccountPage } from './components/AccountPage';
 import { AddTransactionPage } from './components/AddTransactionPage';
 import { BalanceCard } from './components/BalanceCard';
+import { EditTransactionPage } from './components/EditTransactionPage';
 import { ErrorPanel } from './components/ErrorPanel';
 import { Icon } from './components/Icon';
 import { Notice } from './components/Notice';
+import { ThemeToggle } from './components/ThemeToggle';
 import { TransactionsCard } from './components/TransactionsCard';
 import type { AccountKey } from './lib/accounts';
 import { isTrackedAccount, TRACKED_ACCOUNTS } from './lib/accounts';
@@ -20,7 +22,12 @@ const OVERVIEW_HASH = '#/';
 type View =
     | { name: 'overview' }
     | { name: 'add'; fromAccount: AccountKey | null }
-    | { name: 'account'; account: AccountKey };
+    | { name: 'account'; account: AccountKey }
+    | {
+          name: 'edit';
+          transactionId: number;
+          account: AccountKey | null;
+      };
 
 function getAccountHash(account: AccountKey): string {
     return `#/account/${encodeURIComponent(account)}`;
@@ -30,6 +37,13 @@ function getAddHash(fromAccount: AccountKey | null = null): string {
     return fromAccount
         ? `#add?from=${encodeURIComponent(fromAccount)}`
         : '#add';
+}
+
+function getEditHash(
+    transactionId: number,
+    account: AccountKey | null = null,
+): string {
+    return `#edit/${transactionId}${account ? `?account=${encodeURIComponent(account)}` : ''}`;
 }
 
 function getViewFromHash(hash: string): View {
@@ -43,6 +57,25 @@ function getViewFromHash(hash: string): View {
             if (isTrackedAccount(candidate)) fromAccount = candidate;
         }
         return { name: 'add', fromAccount };
+    }
+
+    if (hash.startsWith('#edit/')) {
+        const queryIndex = hash.indexOf('?');
+        const path = queryIndex >= 0 ? hash.slice(0, queryIndex) : hash;
+        const rawId = path.slice('#edit/'.length);
+        if (/^\d+$/.test(rawId)) {
+            const transactionId = Number(rawId);
+            if (transactionId > 0) {
+                let account: AccountKey | null = null;
+                if (queryIndex >= 0) {
+                    const candidate = new URLSearchParams(
+                        hash.slice(queryIndex + 1),
+                    ).get('account');
+                    if (isTrackedAccount(candidate)) account = candidate;
+                }
+                return { name: 'edit', transactionId, account };
+            }
+        }
     }
 
     if (hash.startsWith('#/account/')) {
@@ -119,19 +152,42 @@ function App() {
     const transactions = data ?? EMPTY_TRANSACTIONS;
     const loadError = isError && !data;
     const today = new Date();
+    const editAccount = view.name === 'edit' ? view.account : null;
+    const editBackLabel = editAccount ?? 'Overview';
+    const editBackHash = editAccount
+        ? getAccountHash(editAccount)
+        : OVERVIEW_HASH;
+    const editingTransaction =
+        view.name === 'edit'
+            ? (transactions.find(
+                  (transaction) => transaction.id === view.transactionId,
+              ) ?? null)
+            : null;
 
     return (
         <div className="app">
             <header className="topbar">
-                <a className="brand" href="#/" aria-label="Finances home">
-                    <span className="brand__mark">
-                        <Icon name="wallet" size={19} />
-                    </span>
-                    <span className="brand__name">finances</span>
-                </a>
+                <div className="topbar__inner">
+                    <a
+                        className="brand"
+                        href="#/"
+                        aria-label="Finances home"
+                        onClick={() => {
+                            setNotice(null);
+                            navigate(OVERVIEW_HASH);
+                        }}
+                    >
+                        <span className="brand__mark" aria-hidden="true">
+                            <Icon name="wallet" size={19} />
+                        </span>
+                        <span className="brand__name">finances</span>
+                    </a>
+                    <ThemeToggle />
+                </div>
             </header>
 
-            {view.name === 'add' ? (
+            <div className="app-main">
+                {view.name === 'add' ? (
                 <AddTransactionPage
                     key={addFromAccount ?? 'overview'}
                     initialFrom={addFromAccount ?? undefined}
@@ -144,6 +200,26 @@ function App() {
                         )
                     }
                     onCreated={handleCreated}
+                />
+            ) : view.name === 'edit' ? (
+                <EditTransactionPage
+                    key={view.transactionId}
+                    transaction={editingTransaction}
+                    isLoading={isLoading}
+                    loadError={loadError}
+                    backLabel={editBackLabel}
+                    onBack={() => navigate(editBackHash)}
+                    onRetry={() => {
+                        void refetch();
+                    }}
+                    onSaved={() => {
+                        setNotice('Transaction updated.');
+                        navigate(editBackHash);
+                    }}
+                    onDeleted={() => {
+                        setNotice('Transaction deleted.');
+                        navigate(editBackHash);
+                    }}
                 />
             ) : view.name === 'account' && activeAccount ? (
                 <AccountPage
@@ -158,47 +234,61 @@ function App() {
                     }}
                     onBack={() => navigate(OVERVIEW_HASH)}
                     onAdd={() => openAdd(activeAccount.key)}
+                    onSelectTransaction={(transaction) => {
+                        setNotice(null);
+                        navigate(
+                            getEditHash(transaction.id, activeAccount.key),
+                        );
+                    }}
                 />
-            ) : (
-                <main className="page">
-                    <div className="page__heading">
-                        <h1>Overview</h1>
-                        <p className="page__date">{formatPageDate(today)}</p>
-                    </div>
-
-                    {notice ? (
-                        <Notice
-                            message={notice}
-                            onDismiss={() => setNotice(null)}
-                        />
-                    ) : null}
-
-                    {loadError ? (
-                        <ErrorPanel
-                            onRetry={() => {
-                                void refetch();
-                            }}
-                        />
-                    ) : (
-                        <div className="stack">
-                            <BalanceCard
-                                transactions={transactions}
-                                isLoading={isLoading}
-                                onAdd={() => openAdd(null)}
-                                onSelectAccount={(account) =>
-                                    navigate(getAccountHash(account))
-                                }
-                            />
-                            <TransactionsCard
-                                transactions={transactions}
-                                isLoading={isLoading}
-                            />
+                ) : (
+                    <main className="page">
+                        <div className="page__heading">
+                            <h1>Overview</h1>
+                            <p className="page__date">
+                                {formatPageDate(today)}
+                            </p>
                         </div>
-                    )}
-                </main>
-            )}
 
-            <footer className="footer">Your data stays on this device.</footer>
+                        {notice ? (
+                            <Notice
+                                message={notice}
+                                onDismiss={() => setNotice(null)}
+                            />
+                        ) : null}
+
+                        {loadError ? (
+                            <ErrorPanel
+                                onRetry={() => {
+                                    void refetch();
+                                }}
+                            />
+                        ) : (
+                            <div className="overview-grid">
+                                <BalanceCard
+                                    transactions={transactions}
+                                    isLoading={isLoading}
+                                    onAdd={() => openAdd(null)}
+                                    onSelectAccount={(account) =>
+                                        navigate(getAccountHash(account))
+                                    }
+                                />
+                                <TransactionsCard
+                                    transactions={transactions}
+                                    isLoading={isLoading}
+                                    onSelectTransaction={(transaction) => {
+                                        setNotice(null);
+                                        navigate(getEditHash(transaction.id));
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </main>
+                )}
+                <footer className="footer">
+                    Your data stays on this device.
+                </footer>
+            </div>
         </div>
     );
 }

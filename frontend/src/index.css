@@ -1,28 +1,119 @@
 :root {
+    /* Spacing scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 28px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+    /* Radius scale */
+    --radius-sm: 10px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-card: 20px;
+    --radius-inner: var(--radius-md);
+    --radius-pill: 999px;
+
+    /* Type scale */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-md: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 2rem;
+    --text-3xl: 2.5rem;
+    --text-metric: clamp(2rem, 9vw, 3rem);
+    --text-metric-lg: clamp(2.5rem, 11vw, 3.5rem);
+
+    /* Layout */
+    --content-max: 1120px;
+    --card-padding: var(--space-5);
+    --layout-gap: var(--space-6);
+
+    /* Surfaces & ink */
     --canvas: #f4f5ef;
     --surface: #ffffff;
     --surface-soft: #f7f8f3;
     --surface-muted: #eef0e8;
     --ink: #0e0f0c;
     --ink-soft: #3d4638;
-    --muted: #68725f;
-    --muted-soft: #8a927f;
+    --muted: #5f6b57;
+    --muted-soft: #6f7a66;
     --line: #e4e7dd;
     --line-strong: #d5d9cc;
-    --forest: #163300;
-    --forest-soft: #1c3d05;
-    --lime: #9fe870;
-    --lime-soft: #e9fbdc;
+
+    /* Brand & semantics */
+    --primary: #163300;
+    --primary-hover: #0f2400;
+    --on-primary: #ffffff;
+    --accent: #9fe870;
+    --accent-hover: #b3ef8a;
+    --accent-soft: #e9fbdc;
+    --on-accent: #163300;
+    --accent-subtle-on-dark: rgba(159, 232, 112, 0.14);
+    --negative-on-dark: #ffb3ab;
+    --brand-inset-shadow: inset 0 -2px 0 rgba(22, 51, 0, 0.12);
     --positive: #167a3d;
     --negative: #b42318;
     --negative-soft: #fdeceb;
-    --radius-card: 24px;
-    --radius-inner: 16px;
-    --radius-pill: 999px;
+    --on-negative: #ffffff;
+
+    /* Interaction */
+    --hover-surface: rgba(22, 51, 0, 0.05);
+    --active-surface: rgba(22, 51, 0, 0.09);
+    --hover-on-dark: rgba(255, 255, 255, 0.08);
+    --active-on-dark: rgba(255, 255, 255, 0.14);
+    --line-on-dark: rgba(255, 255, 255, 0.14);
+    --focus-ring: #163300;
+    --focus-halo: rgba(22, 51, 0, 0.16);
+    --backdrop: rgba(14, 15, 12, 0.45);
+
+    /* Hero (always dark forest) */
+    --hero-start: #163300;
+    --hero-mid: #1f4207;
+    --hero-end: #163300;
+    --hero-text: #ffffff;
+    --hero-muted: rgba(255, 255, 255, 0.7);
+    --hero-subtle: rgba(255, 255, 255, 0.56);
+
+    /* Chart */
+    --chart-line: #163300;
+    --chart-accent: #9fe870;
+    --chart-grid: #e6e9df;
+    --chart-zero: rgba(22, 51, 0, 0.3);
+    --chart-comparison: #7d8874;
+    --chart-crosshair: rgba(22, 51, 0, 0.18);
+
+    /* Skeletons */
+    --skeleton-base: #eef0e9;
+    --skeleton-highlight: #f9faf7;
+    --skeleton-dark-base: rgba(255, 255, 255, 0.08);
+    --skeleton-dark-highlight: rgba(255, 255, 255, 0.17);
+
+    /* Dual shadows: soft light top + dark bottom */
     --shadow-card:
-        0 1px 2px rgba(14, 15, 12, 0.04),
+        0 1px 0 rgba(255, 255, 255, 0.9),
+        0 1px 2px rgba(14, 15, 12, 0.05),
         0 18px 40px -24px rgba(14, 15, 12, 0.18);
-    --shadow-float: 0 12px 30px rgba(14, 15, 12, 0.16);
+    --shadow-float:
+        0 1px 0 rgba(255, 255, 255, 0.75),
+        0 12px 30px rgba(14, 15, 12, 0.18);
+    --shadow-hero:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 1px 2px rgba(14, 15, 12, 0.12),
+        0 24px 48px -28px rgba(22, 51, 0, 0.55);
+    --shadow-cta: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
+    --shadow-dot: 0 2px 6px rgba(22, 51, 0, 0.25);
+    --shadow-range:
+        0 1px 0 rgba(255, 255, 255, 0.5),
+        0 2px 6px rgba(22, 51, 0, 0.16);
+
     --font-sans:
         'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
         sans-serif;
@@ -31,6 +122,63 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+[data-theme='dark'] {
+    --canvas: #10140d;
+    --surface: #191e14;
+    --surface-soft: #20261a;
+    --surface-muted: #272e21;
+    --ink: #f2f5ed;
+    --ink-soft: #c9d1c0;
+    --muted: #aab4a0;
+    --muted-soft: #96a08b;
+    --line: #303829;
+    --line-strong: #3d4834;
+
+    --primary: #9fe870;
+    --primary-hover: #b3ef8a;
+    --on-primary: #123000;
+    --accent-soft: #26371a;
+    --positive: #5fd18b;
+    --negative: #ff8a80;
+    --negative-soft: #3a1c19;
+    --on-negative: #2a0f0c;
+
+    --hover-surface: rgba(255, 255, 255, 0.06);
+    --active-surface: rgba(255, 255, 255, 0.1);
+    --focus-ring: #9fe870;
+    --focus-halo: rgba(159, 232, 112, 0.18);
+    --backdrop: rgba(0, 0, 0, 0.6);
+
+    --chart-line: #9fe870;
+    --chart-grid: #2b3324;
+    --chart-zero: rgba(255, 255, 255, 0.3);
+    --chart-comparison: #8e9a86;
+    --chart-crosshair: rgba(255, 255, 255, 0.22);
+
+    --skeleton-base: #232a1d;
+    --skeleton-highlight: #2e3627;
+
+    --shadow-card:
+        0 1px 0 rgba(255, 255, 255, 0.05),
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        0 18px 40px -24px rgba(0, 0, 0, 0.6);
+    --shadow-float:
+        0 1px 0 rgba(255, 255, 255, 0.08),
+        0 12px 30px rgba(0, 0, 0, 0.5);
+    --shadow-range:
+        0 1px 0 rgba(255, 255, 255, 0.08),
+        0 2px 6px rgba(0, 0, 0, 0.35);
+
+    color-scheme: dark;
+}
+
+@media (min-width: 960px) {
+    :root {
+        --card-padding: var(--space-7);
+        --layout-gap: var(--space-8);
+    }
 }
 
 *,
@@ -48,21 +196,16 @@ body {
     margin: 0;
     min-width: 320px;
     min-height: 100dvh;
-    background:
-        radial-gradient(
-            900px 420px at 50% -160px,
-            rgba(159, 232, 112, 0.2) 0%,
-            transparent 70%
-        ),
-        var(--canvas);
+    background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 0.9375rem;
+    line-height: 1.55;
 }
 
 button,
-input {
+input,
+select {
     font: inherit;
 }
 
@@ -81,17 +224,18 @@ svg {
 
 h1,
 h2,
+h3,
 p {
     margin: 0;
 }
 
 ::selection {
-    background: var(--lime);
-    color: var(--forest);
+    background: var(--accent);
+    color: var(--on-accent);
 }
 
 :focus-visible {
-    outline: 3px solid rgba(22, 51, 0, 0.28);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 

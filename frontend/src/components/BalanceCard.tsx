@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { Transaction } from '../api/transaction';
-import { computeBalances } from '../lib/analytics';
+import { computeBalances, computeRecentChange } from '../lib/analytics';
 import type { AccountKey } from '../lib/accounts';
 import { TRACKED_ACCOUNTS } from '../lib/accounts';
-import { formatCurrency } from '../lib/format';
+import { formatCurrency, formatSignedCurrency } from '../lib/format';
 import { Icon } from './Icon';
 
 interface BalanceCardProps {
@@ -23,6 +23,10 @@ export function BalanceCard({
         () => computeBalances(transactions),
         [transactions],
     );
+    const recentChange = useMemo(
+        () => computeRecentChange(transactions, 30),
+        [transactions],
+    );
 
     if (isLoading) {
         return (
@@ -31,59 +35,31 @@ export function BalanceCard({
                 aria-busy="true"
                 aria-label="Loading balance"
             >
-                <div
-                    className="skeleton skeleton--dark"
-                    style={{ width: 96, height: 12 }}
-                />
-                <div
-                    className="skeleton skeleton--dark"
-                    style={{
-                        width: 230,
-                        maxWidth: '78%',
-                        height: 48,
-                        marginTop: 14,
-                        borderRadius: 12,
-                    }}
-                />
-                <div
-                    className="skeleton skeleton--dark"
-                    style={{ width: 130, height: 10, marginTop: 12 }}
-                />
+                <div className="skeleton skeleton--dark skeleton--b-eyebrow" />
+                <div className="skeleton skeleton--dark skeleton--b-total" />
+                <div className="skeleton skeleton--dark skeleton--b-sub" />
                 <div className="balance-card__rows">
                     {TRACKED_ACCOUNTS.map((account) => (
                         <div className="account-row" key={account.key}>
-                            <span
-                                className="skeleton skeleton--dark"
-                                style={{
-                                    width: 34,
-                                    height: 34,
-                                    borderRadius: 10,
-                                }}
-                            />
+                            <span className="skeleton skeleton--dark skeleton--acct-icon" />
                             <div className="account-row__meta">
-                                <div
-                                    className="skeleton skeleton--dark"
-                                    style={{ width: '55%', height: 10 }}
-                                />
-                                <div
-                                    className="skeleton skeleton--dark"
-                                    style={{
-                                        width: '35%',
-                                        height: 8,
-                                        marginTop: 7,
-                                    }}
-                                />
+                                <div className="skeleton skeleton--dark skeleton--acct-label" />
+                                <div className="skeleton skeleton--dark skeleton--acct-share" />
                             </div>
-                            <div
-                                className="skeleton skeleton--dark"
-                                style={{ width: 76, height: 12 }}
-                            />
+                            <div className="skeleton skeleton--dark skeleton--acct-amount" />
                         </div>
                     ))}
                 </div>
             </section>
         );
     }
+
+    const deltaTone =
+        recentChange > 0
+            ? 'is-positive'
+            : recentChange < 0
+              ? 'is-negative'
+              : 'is-neutral';
 
     return (
         <section className="balance-card" aria-label="Total balance">
@@ -92,14 +68,25 @@ export function BalanceCard({
             <div className="balance-card__sub">
                 Across {TRACKED_ACCOUNTS.length} accounts
             </div>
+            <p className={`metric-delta metric-delta--on-dark ${deltaTone}`}>
+                <Icon
+                    name={recentChange < 0 ? 'arrowDown' : 'arrowUp'}
+                    size={14}
+                />
+                <span>{formatSignedCurrency(recentChange)}</span>
+                <span className="metric-delta__period">vs 30 days ago</span>
+            </p>
             <div className="balance-card__rows">
                 {TRACKED_ACCOUNTS.map((account) => {
                     const value = balances[account.key];
                     let shareLabel = 'No balance';
                     if (value < 0) {
                         shareLabel = 'Overspent';
-                    } else if (total > 0 && value > 0) {
-                        shareLabel = `${Math.round((value / total) * 100)}% of total`;
+                    } else if (value > 0) {
+                        shareLabel =
+                            total > 0
+                                ? `${Math.round((value / total) * 100)}% of total`
+                                : 'Positive balance';
                     }
 
                     return (
@@ -133,10 +120,18 @@ export function BalanceCard({
                     );
                 })}
             </div>
-            <button className="balance-card__cta" type="button" onClick={onAdd}>
+            <button
+                className="button button--on-dark balance-card__cta"
+                type="button"
+                onClick={onAdd}
+            >
                 <Icon name="plus" size={18} />
                 Add transaction
             </button>
+            <p className="cta-note cta-note--on-dark">
+                <Icon name="shield" size={14} />
+                Saved only on this device.
+            </p>
         </section>
     );
 }

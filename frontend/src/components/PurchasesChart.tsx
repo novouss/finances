@@ -1,14 +1,19 @@
 import { useId, useMemo, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { Transaction } from '../api/transaction';
 import type { AccountKey } from '../lib/accounts';
 import {
     buildAccountBalanceSeries,
+    buildPreviousBalanceSeries,
     RANGE_OPTIONS,
     type AccountBalanceSeries,
     type RangeKey,
 } from '../lib/analytics';
-import { formatCompactCurrency, formatCurrency } from '../lib/format';
+import {
+    formatCompactCurrency,
+    formatCurrency,
+    formatSignedCurrency,
+} from '../lib/format';
 import { Icon } from './Icon';
 
 interface PurchasesChartProps {
@@ -42,10 +47,6 @@ function niceStep(value: number): number {
     else if (fraction <= 2.5) niceFraction = 2.5;
     else if (fraction <= 5) niceFraction = 5;
     return niceFraction * 10 ** exponent;
-}
-
-function formatSignedCurrency(value: number): string {
-    return value > 0 ? `+${formatCurrency(value)}` : formatCurrency(value);
 }
 
 function getLabelIndices(length: number, maxLabels: number): number[] {
@@ -100,36 +101,16 @@ function ChartSkeleton() {
             aria-busy="true"
             aria-label="Loading account flow chart"
         >
-            <div className="chart-card__header">
+            <div className="section-header">
                 <div>
-                    <div
-                        className="skeleton skeleton--light"
-                        style={{ width: 96, height: 16 }}
-                    />
-                    <div
-                        className="skeleton skeleton--light"
-                        style={{ width: 150, height: 10, marginTop: 8 }}
-                    />
+                    <div className="skeleton skeleton--chart-title" />
+                    <div className="skeleton skeleton--chart-sub" />
                 </div>
-                <div
-                    className="skeleton skeleton--light"
-                    style={{
-                        width: '100%',
-                        maxWidth: 280,
-                        height: 38,
-                        borderRadius: 999,
-                    }}
-                />
+                <div className="skeleton skeleton--chart-range" />
             </div>
-            <div
-                className="skeleton skeleton--light"
-                style={{ width: 128, height: 28, marginTop: 18 }}
-            />
-            <div
-                className="skeleton skeleton--light"
-                style={{ width: 170, height: 10, marginTop: 8 }}
-            />
-            <div className="skeleton skeleton--light chart-skeleton" />
+            <div className="skeleton skeleton--chart-total" />
+            <div className="skeleton skeleton--chart-label" />
+            <div className="skeleton chart-skeleton" />
         </section>
     );
 }
@@ -142,20 +123,34 @@ export function PurchasesChart({
     const [range, setRange] = useState<RangeKey>('1M');
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
     const titleId = useId();
+    const hintId = useId();
+    const gradientId = `account-flow-area-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
     const chartData = useMemo<AccountBalanceSeries>(
         () => buildAccountBalanceSeries(transactions, account, range),
         [transactions, account, range],
     );
 
+    const previousBalances = useMemo(
+        () =>
+            buildPreviousBalanceSeries(
+                transactions,
+                account,
+                range,
+                chartData.points.length,
+            ),
+        [transactions, account, range, chartData.points.length],
+    );
+
     const geometry = useMemo(() => {
         const pointCount = chartData.points.length;
         const values = chartData.points.map((point) => point.balance);
+        const allValues = [...values, ...previousBalances];
         let minValue = 0;
         let maxValue = 0;
-        if (values.length > 0) {
-            minValue = Math.min(...values);
-            maxValue = Math.max(...values);
+        if (allValues.length > 0) {
+            minValue = Math.min(...allValues);
+            maxValue = Math.max(...allValues);
         }
         minValue = Math.min(0, minValue);
         maxValue = Math.max(0, maxValue);
@@ -195,7 +190,14 @@ export function PurchasesChart({
             x: xFor(index),
             y: yFor(value),
         }));
+        const previousCoordinates: PointCoordinate[] = previousBalances.map(
+            (value, index) => ({
+                x: xFor(index),
+                y: yFor(value),
+            }),
+        );
         const linePath = buildLinePath(coordinates);
+        const previousLinePath = buildLinePath(previousCoordinates);
         const first = coordinates[0];
         const last = coordinates.at(-1);
         const areaPath =
@@ -203,8 +205,14 @@ export function PurchasesChart({
                 ? `${linePath} L ${last.x} ${zeroY} L ${first.x} ${zeroY} Z`
                 : '';
 
-        return { ticks, coordinates, linePath, areaPath };
-    }, [chartData]);
+        return {
+            ticks,
+            coordinates,
+            linePath,
+            previousLinePath,
+            areaPath,
+        };
+    }, [chartData, previousBalances]);
 
     const maxLabels = range === '7D' ? 7 : range === '1Y' ? 6 : 5;
     const labelIndices = useMemo(
@@ -224,6 +232,10 @@ export function PurchasesChart({
             : null;
     const activePoint =
         activeIndex !== null ? (chartData.points[activeIndex] ?? null) : null;
+    const activePrevious =
+        activeIndex !== null
+            ? (previousBalances[activeIndex] ?? null)
+            : null;
     const activeXPercent = activeCoordinate
         ? (activeCoordinate.x / VIEW_WIDTH) * 100
         : 0;
@@ -232,6 +244,12 @@ export function PurchasesChart({
         : 0;
     const tooltipX = clamp(activeXPercent, 12, 88);
     const tooltipBelow = activeYPercent < 28;
+    const netTone =
+        chartData.netChange > 0
+            ? 'is-positive'
+            : chartData.netChange < 0
+              ? 'is-negative'
+              : 'is-neutral';
 
     const handlePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
         if (isEmpty || pointCount === 0) return;
@@ -242,6 +260,28 @@ export function PurchasesChart({
         setActiveIndex(index);
     };
 
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (isEmpty || pointCount === 0) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const direction = event.key === 'ArrowRight' ? 1 : -1;
+            setActiveIndex((current) => {
+                if (current === null) {
+                    return direction > 0 ? 0 : pointCount - 1;
+                }
+                return clamp(current + direction, 0, pointCount - 1);
+            });
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            setActiveIndex(0);
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            setActiveIndex(pointCount - 1);
+        } else if (event.key === 'Escape') {
+            setActiveIndex(null);
+        }
+    };
+
     const selectRange = (nextRange: RangeKey) => {
         setRange(nextRange);
         setActiveIndex(null);
@@ -249,12 +289,12 @@ export function PurchasesChart({
 
     return (
         <section className="card chart-card" aria-labelledby={titleId}>
-            <div className="chart-card__header">
+            <div className="section-header section-header--with-controls">
                 <div>
-                    <h2 className="chart-card__title" id={titleId}>
+                    <h2 className="section-header__title" id={titleId}>
                         Account Flow
                     </h2>
-                    <p className="chart-card__subtitle">
+                    <p className="section-header__subtitle">
                         Where your money moved
                     </p>
                 </div>
@@ -277,8 +317,18 @@ export function PurchasesChart({
                 </div>
             </div>
 
-            <div className="chart-card__total">
-                {formatSignedCurrency(chartData.netChange)}
+            <div className={`chart-card__total-row ${netTone}`}>
+                <div className="chart-card__total">
+                    {formatSignedCurrency(chartData.netChange)}
+                </div>
+                <span className="chart-card__direction" aria-hidden="true">
+                    <Icon
+                        name={
+                            chartData.netChange < 0 ? 'arrowDown' : 'arrowUp'
+                        }
+                        size={18}
+                    />
+                </span>
             </div>
             <div className="chart-card__total-label">
                 {chartData.rangeLabel}
@@ -287,8 +337,15 @@ export function PurchasesChart({
             <div
                 className="chart"
                 role="img"
+                tabIndex={0}
                 aria-label={`Account Flow. ${chartData.rangeLabel}: net change ${formatSignedCurrency(chartData.netChange)}.`}
+                aria-describedby={hintId}
+                onKeyDown={handleKeyDown}
+                onBlur={() => setActiveIndex(null)}
             >
+                <span className="sr-only" id={hintId}>
+                    Use the left and right arrow keys to inspect each data point.
+                </span>
                 <div className="chart__body">
                     <div className="chart__y-axis" aria-hidden="true">
                         {geometry.ticks.map((tick) => (
@@ -310,7 +367,7 @@ export function PurchasesChart({
                         >
                             <defs>
                                 <linearGradient
-                                    id="account-flow-area"
+                                    id={gradientId}
                                     x1="0"
                                     x2="0"
                                     y1="0"
@@ -318,13 +375,11 @@ export function PurchasesChart({
                                 >
                                     <stop
                                         offset="0%"
-                                        stopColor="#9FE870"
-                                        stopOpacity="0.42"
+                                        className="chart__gradient-start"
                                     />
                                     <stop
                                         offset="100%"
-                                        stopColor="#9FE870"
-                                        stopOpacity="0"
+                                        className="chart__gradient-end"
                                     />
                                 </linearGradient>
                             </defs>
@@ -334,13 +389,12 @@ export function PurchasesChart({
                                     className={
                                         tick.isZero
                                             ? 'chart__zero-line'
-                                            : undefined
+                                            : 'chart__grid-line'
                                     }
                                     x1="0"
                                     x2={VIEW_WIDTH}
                                     y1={tick.y}
                                     y2={tick.y}
-                                    stroke={tick.isZero ? '#163300' : '#E6E9DF'}
                                     strokeDasharray={
                                         tick.isZero ? undefined : '4 6'
                                     }
@@ -349,18 +403,24 @@ export function PurchasesChart({
                             ))}
                             {geometry.areaPath ? (
                                 <path
+                                    className="chart__area"
                                     d={geometry.areaPath}
-                                    fill="url(#account-flow-area)"
+                                    fill={`url(#${gradientId})`}
+                                />
+                            ) : null}
+                            {geometry.previousLinePath ? (
+                                <path
+                                    className="chart__comparison-line"
+                                    d={geometry.previousLinePath}
+                                    fill="none"
+                                    vectorEffect="non-scaling-stroke"
                                 />
                             ) : null}
                             {geometry.linePath ? (
                                 <path
+                                    className="chart__line"
                                     d={geometry.linePath}
                                     fill="none"
-                                    stroke="#163300"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
                                     vectorEffect="non-scaling-stroke"
                                 />
                             ) : null}
@@ -395,6 +455,12 @@ export function PurchasesChart({
                                     <strong>
                                         {formatCurrency(activePoint.balance)}
                                     </strong>
+                                    {activePrevious !== null ? (
+                                        <span className="chart__tooltip-prev">
+                                            Previous:{' '}
+                                            {formatCurrency(activePrevious)}
+                                        </span>
+                                    ) : null}
                                 </div>
                             </>
                         ) : null}
@@ -447,6 +513,51 @@ export function PurchasesChart({
                         );
                     })}
                 </div>
+            </div>
+
+            {previousBalances.length > 0 ? (
+                <div className="chart-legend" aria-hidden="true">
+                    <span className="chart-legend__item">
+                        <span className="chart-legend__swatch chart-legend__swatch--current" />
+                        Current
+                    </span>
+                    <span className="chart-legend__item">
+                        <span className="chart-legend__swatch chart-legend__swatch--previous" />
+                        Previous period
+                    </span>
+                </div>
+            ) : null}
+
+            <div className="sr-only">
+                <table>
+                    <caption>
+                        Account Flow data for {chartData.rangeLabel}
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Period</th>
+                            <th scope="col">Balance</th>
+                            {previousBalances.length > 0 ? (
+                                <th scope="col">Previous period</th>
+                            ) : null}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {chartData.points.map((point, index) => (
+                            <tr key={point.key}>
+                                <th scope="row">{point.label}</th>
+                                <td>{formatCurrency(point.balance)}</td>
+                                {previousBalances[index] !== undefined ? (
+                                    <td>
+                                        {formatCurrency(
+                                            previousBalances[index] ?? 0,
+                                        )}
+                                    </td>
+                                ) : null}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
 
             <p className="chart-card__note">
