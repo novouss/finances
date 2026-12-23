@@ -89,6 +89,13 @@
     --chart-zero: rgba(22, 51, 0, 0.3);
     --chart-comparison: #7d8874;
     --chart-crosshair: rgba(22, 51, 0, 0.18);
+    --flow-0: #2f7d4a;
+    --flow-1: #4f9a67;
+    --flow-2: #6da95c;
+    --flow-3: #8a9c3f;
+    --flow-4: #3f8f8a;
+    --flow-5: #6f7f4d;
+    --flow-other: #8a957f;
 
     /* Skeletons */
     --skeleton-base: #eef0e9;
@@ -156,6 +163,13 @@
     --chart-zero: rgba(255, 255, 255, 0.3);
     --chart-comparison: #8e9a86;
     --chart-crosshair: rgba(255, 255, 255, 0.22);
+    --flow-0: #7bdca2;
+    --flow-1: #8fe0aa;
+    --flow-2: #a5dd83;
+    --flow-3: #c4d673;
+    --flow-4: #6fc9c2;
+    --flow-5: #b1c77f;
+    --flow-other: #9aa78f;
 
     --skeleton-base: #232a1d;
     --skeleton-highlight: #2e3627;

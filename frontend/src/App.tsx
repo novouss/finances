@@ -9,6 +9,7 @@ import { BalanceCard } from './components/BalanceCard';
 import { EditTransactionPage } from './components/EditTransactionPage';
 import { ErrorPanel } from './components/ErrorPanel';
 import { Icon } from './components/Icon';
+import { MoneyFlowChart } from './components/MoneyFlowChart';
 import { Notice } from './components/Notice';
 import { ThemeToggle } from './components/ThemeToggle';
 import { TransactionsCard } from './components/TransactionsCard';
@@ -272,6 +273,10 @@ function App() {
                                     onSelectAccount={(account) =>
                                         navigate(getAccountHash(account))
                                     }
+                                />
+                                <MoneyFlowChart
+                                    transactions={transactions}
+                                    isLoading={isLoading}
                                 />
                                 <TransactionsCard
                                     transactions={transactions}

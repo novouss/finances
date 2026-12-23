@@ -204,7 +204,7 @@ function getNetChangeRangeLabel(range: RangeKey): string {
     }
 }
 
-function getSeriesStart(
+export function getRangeStart(
     range: RangeKey,
     transactions: Transaction[],
     now: Date,
@@ -233,7 +233,7 @@ function createSeriesBuckets(
     range: RangeKey,
     now: Date,
 ): { buckets: SeriesBucket[]; indexFor: (date: Date) => number } {
-    const start = getSeriesStart(range, transactions, now);
+    const start = getRangeStart(range, transactions, now);
     const end = startOfDay(now);
 
     if (range === '7D' || range === '1M') {
@@ -331,7 +331,7 @@ export function buildAccountBalanceSeries(
             transaction.to_account === account,
     );
     const { buckets, indexFor } = createSeriesBuckets(related, range, now);
-    const start = getSeriesStart(range, related, now);
+    const start = getRangeStart(range, related, now);
 
     let openingBalance = 0;
     for (const transaction of related) {
